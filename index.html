@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bean Bolt – Orders</title>
+<style>
+  :root {
+    --bg: #faf7f2; --card: #fff; --ink: #2b211b; --muted: #7a6a5f;
+    --line: #e6ddd3; --accent: #8a4b2a; --accent-ink: #fff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 24px 20px 8px; max-width: 900px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 1.6rem; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  main { max-width: 900px; margin: 0 auto; padding: 12px 20px 48px; display: grid; gap: 20px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  h2 { margin: 0 0 12px; font-size: 1.15rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.sku { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .88rem; }
+  .table-wrap { overflow-x: auto; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  input[type=text], textarea { width: 100%; padding: 10px 12px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  input[type=text]:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  textarea { min-height: 160px; resize: vertical; }
+  button[type=submit] { margin-top: 14px; padding: 10px 22px; font: inherit; font-weight: 600; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; cursor: pointer; }
+  button[type=submit]:hover { filter: brightness(1.1); }
+  .status { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #f3ece4; display: none; }
+  .status.show { display: block; }
+  .samples { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .samples button { width: 100%; text-align: left; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; color: var(--ink); }
+  .samples button:hover, .samples button:focus-visible { border-color: var(--accent); background: #fdf9f5; }
+  .hint { color: var(--muted); font-size: .9rem; margin: -6px 0 12px; }
+  .error { color: #a12; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bean Bolt</h1>
+  <p>Catalog and order intake (proof of concept)</p>
+</header>
+
+<main>
+  <section aria-labelledby="catalog-h">
+    <h2 id="catalog-h">Catalog</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>SKU</th><th>Name</th><th>Roast</th><th>Bag size</th><th class="num">Price</th></tr>
+        </thead>
+        <tbody id="catalog-body"><tr><td colspan="5">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="order-h">
+    <h2 id="order-h">Place an order</h2>
+    <form id="order-form">
+      <label for="customer">Customer name</label>
+      <input type="text" id="customer" name="customer" autocomplete="name">
+      <label for="message">Order message</label>
+      <textarea id="message" name="message" placeholder="e.g. 2 bags of Ethiopia Yirgacheffe, 250g"></textarea>
+      <button type="submit">Submit</button>
+      <div id="status" class="status" role="status"></div>
+    </form>
+  </section>
+
+  <section aria-labelledby="samples-h">
+    <h2 id="samples-h">Sample order messages</h2>
+    <p class="hint">Click a message to copy it into the order box.</p>
+    <ul id="samples" class="samples"><li>Loading…</li></ul>
+  </section>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const money = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' });
+
+  function cell(text, cls) {
+    const td = document.createElement('td');
+    td.textContent = text ?? '';
+    if (cls) td.className = cls;
+    return td;
+  }
+
+  async function loadJSON(path) {
+    const res = await fetch(path, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+    return res.json();
+  }
+
+  async function loadCatalog() {
+    const body = $('catalog-body');
+    try {
+      const items = await loadJSON('catalog.json');
+      body.replaceChildren();
+      for (const it of items) {
+        const tr = document.createElement('tr');
+        const price = typeof it.price === 'number' ? money.format(it.price) : it.price;
+        tr.append(
+          cell(it.sku, 'sku'),
+          cell(it.name),
+          cell(it.roast),
+          cell(it.bag_size ?? it.bagSize),
+          cell(price, 'num')
+        );
+        body.append(tr);
+      }
+    } catch (err) {
+      body.innerHTML = '';
+      const tr = document.createElement('tr');
+      tr.append(cell('Could not load catalog: ' + err.message, 'error'));
+      tr.firstChild.colSpan = 5;
+      body.append(tr);
+    }
+  }
+
+  async function loadSamples() {
+    const list = $('samples');
+    try {
+      const samples = await loadJSON('sample-orders.json');
+      list.replaceChildren();
+      for (const s of samples) {
+        const text = typeof s === 'string' ? s : s.message;
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = text;
+        btn.addEventListener('click', () => {
+          const box = $('message');
+          box.value = text;
+          box.focus();
+        });
+        li.append(btn);
+        list.append(li);
+      }
+    } catch (err) {
+      list.innerHTML = '';
+      const li = document.createElement('li');
+      li.className = 'error';
+      li.textContent = 'Could not load sample orders: ' + err.message;
+      list.append(li);
+    }
+  }
+
+  $('order-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const status = $('status');
+    status.textContent = 'Order processing is connected in Session 2.';
+    status.classList.add('show');
+  });
+
+  loadCatalog();
+  loadSamples();
+</script>
+</body>
+</html>

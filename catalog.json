@@ -1,0 +1,10 @@
+[
+  { "sku": "BB-ETH-250", "name": "Ethiopia Yirgacheffe", "roast": "Light",  "bag_size": "250g", "price": 14.50 },
+  { "sku": "BB-ETH-1K",  "name": "Ethiopia Yirgacheffe", "roast": "Light",  "bag_size": "1kg",  "price": 49.00 },
+  { "sku": "BB-COL-250", "name": "Colombia Huila",       "roast": "Medium", "bag_size": "250g", "price": 13.00 },
+  { "sku": "BB-COL-1K",  "name": "Colombia Huila",       "roast": "Medium", "bag_size": "1kg",  "price": 44.00 },
+  { "sku": "BB-BRZ-250", "name": "Brazil Cerrado",       "roast": "Medium-Dark", "bag_size": "250g", "price": 11.50 },
+  { "sku": "BB-ESP-250", "name": "Bolt Espresso Blend",  "roast": "Dark",   "bag_size": "250g", "price": 12.50 },
+  { "sku": "BB-ESP-1K",  "name": "Bolt Espresso Blend",  "roast": "Dark",   "bag_size": "1kg",  "price": 42.00 },
+  { "sku": "BB-DEC-250", "name": "Swiss Water Decaf",    "roast": "Medium", "bag_size": "250g", "price": 13.50 }
+]
